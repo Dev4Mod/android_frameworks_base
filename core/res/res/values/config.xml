@@ -3561,6 +3561,11 @@
     <!-- When true, udfps vote is ignored. This feature is disabled by default. -->
     <bool name="config_ignoreUdfpsVote">false</bool>
 
+    <!-- Whether to keep the current refresh rate while an under-display fingerprint sensor is
+         illuminated instead of switching to the highest one. Unlike config_ignoreUdfpsVote, the
+         UDFPS illumination flow is left unchanged. -->
+    <bool name="config_udfpsKeepRefreshRate">false</bool>
+
     <!-- Controls if local secondary displays should be private or not. Value specified in the array
          represents physical port address of each display and display in this list will be marked
          as private.

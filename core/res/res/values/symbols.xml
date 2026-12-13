@@ -456,6 +456,7 @@
   <java-symbol type="bool" name="config_allowPresentationOnInternalDisplay" />
   <java-symbol type="bool" name="config_enableSelfKillRecoveryBetweenInternalDisplays" />
   <java-symbol type="bool" name="config_ignoreUdfpsVote" />
+  <java-symbol type="bool" name="config_udfpsKeepRefreshRate" />
   <java-symbol type="bool" name="config_enableProximityService" />
   <java-symbol type="bool" name="config_enableVirtualDeviceManager" />
   <java-symbol type="array" name="config_localPrivateDisplayPorts" />

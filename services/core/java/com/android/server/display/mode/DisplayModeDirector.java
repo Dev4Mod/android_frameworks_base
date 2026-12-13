@@ -2919,6 +2919,12 @@ public class DisplayModeDirector {
         @GuardedBy("mLock")
         private void updateVoteLocked(int displayId, boolean enabled, int votePriority) {
             final Vote vote;
+            // Panels with a separate brightness calibration per refresh rate change brightness when
+            // switching rates, which optical sensors read as unstable illumination.
+            if (enabled && votePriority == Vote.PRIORITY_UDFPS && mContext.getResources()
+                    .getBoolean(R.bool.config_udfpsKeepRefreshRate)) {
+                enabled = false;
+            }
             if (enabled) {
                 float maxRefreshRate = DisplayModeDirector.this.getMaxRefreshRateLocked(displayId);
                 vote = Vote.forPhysicalRefreshRates(maxRefreshRate, maxRefreshRate);
