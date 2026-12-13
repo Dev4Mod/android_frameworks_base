@@ -93,6 +93,20 @@ class UdfpsHelper(
 
     private var isDimLayerAdded = false
 
+    // When false the dim layer stays in place but fully transparent. Used by devices that only
+    // raise the panel HBM while a finger is on the sensor: the layer must still be added before
+    // the UDFPS overlay so that the illumination dot is drawn above it.
+    private var dimEnabled = true
+
+    fun setDimEnabled(enabled: Boolean) {
+        if (dimEnabled == enabled) return
+        dimEnabled = enabled
+        brightnessToAlpha()
+        if (view.isAttachedToWindow) {
+            windowManager.updateViewLayout(view, dimLayoutParams)
+        }
+    }
+
     private val alphaAnimator = ValueAnimator().apply {
         duration = 800L
         addUpdateListener { animator ->
@@ -151,8 +165,8 @@ class UdfpsHelper(
         val adjustedBrightness =
             (currentBrightness.coerceIn(minBrightness, maxBrightness) * maxPanelBrightness).toInt()
 
-        val targetAlpha = brightnessAlphaMap[adjustedBrightness]?.div(255.0f)
-            ?: interpolateAlpha(adjustedBrightness)
+        val targetAlpha = if (!dimEnabled) 0f else brightnessAlphaMap[adjustedBrightness]
+            ?.div(255.0f) ?: interpolateAlpha(adjustedBrightness)
 
         Log.i(TAG, "Adjusted Brightness: $adjustedBrightness, Alpha: $targetAlpha")
 

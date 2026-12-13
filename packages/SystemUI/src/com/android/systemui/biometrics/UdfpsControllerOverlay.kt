@@ -178,7 +178,11 @@ constructor(
 
     /** App prompts must only request global HBM while illuminating the sensor. */
     fun setIlluminationRequested(requested: Boolean) {
-        if (requestReason == REASON_AUTH_BP || dimOnlyWhileIlluminated) {
+        if (dimOnlyWhileIlluminated && requestReason != REASON_AUTH_BP) {
+            udfpsHelper?.setDimEnabled(requested)
+            return
+        }
+        if (requestReason == REASON_AUTH_BP) {
             if (requested) {
                 addDimLayer()
             } else {
@@ -452,7 +456,8 @@ constructor(
 
     private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
         // On GHBM devices, presenting this layer also enables panel HBM.
-        if (requestReason != REASON_AUTH_BP && !dimOnlyWhileIlluminated) {
+        if (requestReason != REASON_AUTH_BP) {
+            udfpsHelper?.setDimEnabled(!dimOnlyWhileIlluminated)
             addDimLayer()
         }
         addViewRunnable =
