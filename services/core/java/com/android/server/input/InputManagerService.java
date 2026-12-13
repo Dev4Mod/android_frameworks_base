@@ -942,6 +942,32 @@ public class InputManagerService extends IInputManager.Stub
     }
 
     /**
+     * Creates an input channel that receives the non-pointer input delivered to the focused window
+     * of a display, for clients holding MONITOR_INPUT (e.g. key-to-touch mappers). Unlike gesture
+     * monitors, which are spy windows and only see pointer events, this sees key events. The
+     * monitor is removed when the client closes the channel or dies.
+     */
+    @Override // Binder call
+    public InputChannel monitorFocusInputFromClient(@NonNull String requestedName, int displayId) {
+        if (!checkCallingPermission(android.Manifest.permission.MONITOR_INPUT,
+                "monitorFocusInputFromClient()")) {
+            throw new SecurityException("Requires MONITOR_INPUT permission");
+        }
+        Objects.requireNonNull(requestedName, "name must not be null.");
+        if (displayId < Display.DEFAULT_DISPLAY) {
+            throw new IllegalArgumentException("displayId must >= 0.");
+        }
+        final int pid = Binder.getCallingPid();
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            return mNative.createFocusInputMonitor(displayId, "[Focus Monitor] " + requestedName,
+                    pid);
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    /**
      * Creates an input channel to be used as an input event target.
      *
      * @param name The name of this input channel

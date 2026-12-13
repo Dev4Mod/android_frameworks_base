@@ -54,6 +54,7 @@ import android.util.IntArray;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.Display;
+import android.view.InputChannel;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.InputMonitor;
@@ -1810,6 +1811,18 @@ public final class InputManagerGlobal {
 
         try {
             mIm.requestPointerCapture(windowToken, mode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Creates an input channel that receives the key events delivered to the focused window of a
+     * display. Requires MONITOR_INPUT. Dispose of the channel to remove the monitor.
+     */
+    public InputChannel monitorFocusInput(String name, int displayId) {
+        try {
+            return mIm.monitorFocusInputFromClient(name, displayId);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }

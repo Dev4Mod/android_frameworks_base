@@ -52,6 +52,7 @@ import android.os.PointerCaptureMode;
 import android.os.VibrationEffect;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodSubtype;
+import android.view.InputChannel;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.InputMonitor;
@@ -244,6 +245,12 @@ interface IInputManager {
 
     /** Create an input monitor for gestures. */
     InputMonitor monitorGestureInput(IBinder token, String name, int displayId);
+
+    /**
+     * Create an input channel that receives the non-pointer input (e.g. key events) delivered to
+     * the focused window of a display. Closing the returned channel removes the monitor.
+     */
+    InputChannel monitorFocusInputFromClient(String name, int displayId);
 
     // Add a runtime association between the input port and the display port. This overrides any
     // static associations.
