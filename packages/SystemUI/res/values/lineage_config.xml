@@ -21,6 +21,10 @@
     <!-- Whether to enable framework dimming for UDFPS -->
     <bool name="config_udfpsFrameworkDimming">false</bool>
 
+    <!-- Whether the UDFPS dim layer is shown only while the sensor is illuminated (finger down),
+         for devices that raise the panel HBM only at that time -->
+    <bool name="config_udfpsDimOnlyWhileIlluminated">false</bool>
+
     <!-- Brightness-to-alpha lookup table (LUT) for UDFPS framework dimming.
          Each entry is in the format <brightness>,<alpha> where:
            - brightness = panel backlight level

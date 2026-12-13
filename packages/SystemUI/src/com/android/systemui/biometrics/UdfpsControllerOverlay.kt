@@ -170,9 +170,15 @@ constructor(
         }
     }
 
+    // Devices that only raise the panel HBM while a finger is on the sensor need the dim layer at
+    // the same time only; elsewhere it would darken the whole screen while the overlay is shown.
+    private val dimOnlyWhileIlluminated = context.resources.getBoolean(
+        com.android.systemui.res.R.bool.config_udfpsDimOnlyWhileIlluminated
+    )
+
     /** App prompts must only request global HBM while illuminating the sensor. */
     fun setIlluminationRequested(requested: Boolean) {
-        if (requestReason == REASON_AUTH_BP) {
+        if (requestReason == REASON_AUTH_BP || dimOnlyWhileIlluminated) {
             if (requested) {
                 addDimLayer()
             } else {
@@ -446,7 +452,7 @@ constructor(
 
     private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
         // On GHBM devices, presenting this layer also enables panel HBM.
-        if (requestReason != REASON_AUTH_BP) {
+        if (requestReason != REASON_AUTH_BP && !dimOnlyWhileIlluminated) {
             addDimLayer()
         }
         addViewRunnable =
