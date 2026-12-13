@@ -1255,4 +1255,8 @@
     Indicates whether to use the Alerts channel for storage notifications.
     -->
     <bool name="config_storageNotificationsUseAlertsChannel">false</bool>
+    <!-- Camera ID used for the flashlight. Leave empty to pick a back-facing camera with a
+         flash unit automatically. -->
+    <string name="config_flashlightCameraId" translatable="false"></string>
+
 </resources>

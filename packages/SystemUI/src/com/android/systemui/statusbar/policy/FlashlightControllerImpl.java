@@ -37,6 +37,7 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.res.R;
 import com.android.systemui.util.settings.SecureSettings;
 
 import java.io.PrintWriter;
@@ -319,6 +320,14 @@ public class FlashlightControllerImpl implements FlashlightController {
         if (ids == null || ids.length == 0) {
             Log.e(TAG, "Camera ID list is null or empty.");
             return null;
+        }
+
+        // A device can name the camera that drives the flash when the heuristics below pick one
+        // whose HAL does not support torch mode.
+        String configuredId = mContext.getResources().getString(
+                R.string.config_flashlightCameraId);
+        if (!configuredId.isEmpty() && java.util.Arrays.asList(ids).contains(configuredId)) {
+            return configuredId;
         }
 
         // First pass: prefer logical multi-camera with flash — the HAL routes torch
