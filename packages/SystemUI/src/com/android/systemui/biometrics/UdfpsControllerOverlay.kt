@@ -176,13 +176,19 @@ constructor(
         com.android.systemui.res.R.bool.config_udfpsDimOnlyWhileIlluminated
     )
 
+    // Devices whose display HAL raises the panel HBM along with the dim layer need it in place
+    // before the sensor captures, so app prompts also show it for as long as the overlay is shown.
+    private val dimPromptsWhileShown = context.resources.getBoolean(
+        com.android.systemui.res.R.bool.config_udfpsDimPromptsWhileShown
+    )
+
     /** App prompts must only request global HBM while illuminating the sensor. */
     fun setIlluminationRequested(requested: Boolean) {
         if (dimOnlyWhileIlluminated && requestReason != REASON_AUTH_BP) {
             udfpsHelper?.setDimEnabled(requested)
             return
         }
-        if (requestReason == REASON_AUTH_BP) {
+        if (requestReason == REASON_AUTH_BP && !dimPromptsWhileShown) {
             if (requested) {
                 addDimLayer()
             } else {
@@ -456,7 +462,7 @@ constructor(
 
     private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
         // On GHBM devices, presenting this layer also enables panel HBM.
-        if (requestReason != REASON_AUTH_BP) {
+        if (requestReason != REASON_AUTH_BP || dimPromptsWhileShown) {
             udfpsHelper?.setDimEnabled(!dimOnlyWhileIlluminated)
             addDimLayer()
         }
