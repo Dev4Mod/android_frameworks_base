@@ -24,6 +24,7 @@ import android.graphics.PixelFormat
 import android.hardware.biometrics.BiometricRequestConstants.REASON_AUTH_KEYGUARD
 import android.hardware.biometrics.BiometricRequestConstants.RequestReason
 import android.hardware.display.DisplayManager
+import android.os.SystemProperties
 import android.util.Log
 import android.view.Display
 import android.view.View
@@ -39,6 +40,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val TAG = "UdfpsHelper"
+private const val GHBM_ON_DELAY_MS = 200L
 
 /**
  * Facilitates implementations that use GHBM where dim layer
@@ -93,6 +95,40 @@ class UdfpsHelper(
 
     private var isDimLayerAdded = false
 
+    // Devices whose panel HBM must be raised explicitly while the dim layer is shown name a system
+    // property here; it is set to 1 while the dim layer is added and the display is fully on, and
+    // to 0 otherwise.
+    private val ghbmProperty: String = context.resources
+        .getString(com.android.systemui.res.R.string.config_udfpsGhbmProperty)
+    private var ghbmRequested = false
+
+    // The display reports itself on slightly before the panel accepts HBM requests, so turning
+    // HBM on is delayed. The dim layer stays transparent until then so that the screen never looks
+    // darker than the selected brightness.
+    private val ghbmOnRunnable = Runnable { setGhbm(true) }
+
+    private fun setGhbm(requested: Boolean) {
+        if (requested == ghbmRequested) return
+        ghbmRequested = requested
+        SystemProperties.set(ghbmProperty, if (requested) "1" else "0")
+        brightnessToAlpha()
+        if (view.isAttachedToWindow) {
+            windowManager.updateViewLayout(view, dimLayoutParams)
+        }
+    }
+
+    private fun updateGhbm() {
+        if (ghbmProperty.isEmpty()) return
+        val displayOn = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON
+        val requested = isDimLayerAdded && view.isVisible && displayOn
+        view.removeCallbacks(ghbmOnRunnable)
+        if (requested && !ghbmRequested) {
+            view.postDelayed(ghbmOnRunnable, GHBM_ON_DELAY_MS)
+        } else if (!requested) {
+            setGhbm(false)
+        }
+    }
+
     // When false the dim layer stays in place but fully transparent. Used by devices that only
     // raise the panel HBM while a finger is on the sensor: the layer must still be added before
     // the UDFPS overlay so that the illumination dot is drawn above it.
@@ -124,6 +160,9 @@ class UdfpsHelper(
             if (displayId == Display.DEFAULT_DISPLAY && view.isAttachedToWindow) {
                 brightnessToAlpha()
                 windowManager.updateViewLayout(view, dimLayoutParams)
+            }
+            if (displayId == Display.DEFAULT_DISPLAY) {
+                updateGhbm()
             }
         }
 
@@ -165,7 +204,8 @@ class UdfpsHelper(
         val adjustedBrightness =
             (currentBrightness.coerceIn(minBrightness, maxBrightness) * maxPanelBrightness).toInt()
 
-        val targetAlpha = if (!dimEnabled) 0f else brightnessAlphaMap[adjustedBrightness]
+        val dimAllowed = dimEnabled && (ghbmProperty.isEmpty() || ghbmRequested)
+        val targetAlpha = if (!dimAllowed) 0f else brightnessAlphaMap[adjustedBrightness]
             ?.div(255.0f) ?: interpolateAlpha(adjustedBrightness)
 
         Log.i(TAG, "Adjusted Brightness: $adjustedBrightness, Alpha: $targetAlpha")
@@ -183,14 +223,16 @@ class UdfpsHelper(
         displayManager.registerDisplayListener(
             displayListener,
             null,
-            DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS,
+            DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS or DisplayManager.EVENT_TYPE_DISPLAY_STATE,
         )
+        updateGhbm()
     }
 
     fun removeDimLayer() {
         alphaAnimator.cancel()
         if (!isDimLayerAdded) return
         isDimLayerAdded = false
+        updateGhbm()
         displayManager.unregisterDisplayListener(displayListener)
         windowManager.removeView(view)
     }
@@ -215,6 +257,7 @@ class UdfpsHelper(
         return scope.launch {
             brightnessMirrorShowingInteractor.isShowing.collect {
                 view.isVisible = !it
+                updateGhbm()
             }
         }
     }
@@ -223,6 +266,7 @@ class UdfpsHelper(
         return scope.launch {
             shadeInteractor.isShadeTouchable.collect {
                 view.isVisible = it
+                updateGhbm()
                 if (view.isVisible) {
                     brightnessToAlpha()
                     alphaAnimator.start()

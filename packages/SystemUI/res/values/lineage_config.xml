@@ -25,6 +25,10 @@
          for devices that raise the panel HBM only at that time -->
     <bool name="config_udfpsDimOnlyWhileIlluminated">false</bool>
 
+    <!-- System property set to 1 while the UDFPS dim layer is shown on a fully lit display, and
+         to 0 otherwise, for devices that raise the panel HBM from it. Empty to disable. -->
+    <string name="config_udfpsGhbmProperty" translatable="false"></string>
+
     <!-- Brightness-to-alpha lookup table (LUT) for UDFPS framework dimming.
          Each entry is in the format <brightness>,<alpha> where:
            - brightness = panel backlight level
