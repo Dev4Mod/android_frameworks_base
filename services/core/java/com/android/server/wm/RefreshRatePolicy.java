@@ -112,7 +112,10 @@ class RefreshRatePolicy {
                 bestRefreshRate = refreshRates[i];
             }
         }
-        return displayInfo.findDefaultModeByRefreshRate(bestRefreshRate);
+        final Mode lowMode = displayInfo.findDefaultModeByRefreshRate(bestRefreshRate);
+        // The default refresh rates may include render rates that no mode matches exactly; keep
+        // the default mode then instead of leaving no low refresh rate mode at all.
+        return lowMode != null ? lowMode : defaultMode;
     }
 
     void addRefreshRateRangeForPackage(String packageName,
